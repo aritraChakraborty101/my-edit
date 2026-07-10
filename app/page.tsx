@@ -65,7 +65,9 @@ export default function Home() {
   );
 
   const ActiveEditor = (
-    <EditorCanvas onContentChange={handleContentChange} />
+    <div className="w-full h-full py-12">
+      <EditorCanvas onContentChange={handleContentChange} />
+    </div>
   );
 
   const StatusBar = (
