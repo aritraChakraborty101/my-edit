@@ -2,13 +2,13 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { Editor } from '@tiptap/react';
-
+import { ThemeToggle } from '../atoms/ThemeToggle';
 
 interface EditorToolbarProps {
   editor: Editor | null;
 }
 
-/* ── tiny reusable icon button ── */
+/* ── reusable icon button ── */
 function Btn({
   onClick, active = false, title, children, disabled = false,
 }: {
@@ -20,21 +20,33 @@ function Btn({
       onClick={onClick}
       title={title}
       disabled={disabled}
-      className={`
-        flex items-center justify-center w-8 h-8 rounded-md text-[13px] font-medium
-        transition-all duration-100 cursor-pointer select-none disabled:opacity-30
-        ${active
-          ? 'bg-white/15 text-white ring-1 ring-white/20'
-          : 'text-white/50 hover:bg-white/8 hover:text-white/90'}
-      `}
+      className="flex items-center justify-center w-8 h-8 rounded-md text-[13px] font-medium
+        transition-all duration-100 cursor-pointer select-none disabled:opacity-30"
+      style={{
+        color: active ? 'var(--color-accent)' : 'var(--color-text-muted)',
+        background: active ? 'var(--color-bg-elevated)' : 'transparent',
+      }}
+      onMouseEnter={(e) => {
+        if (!active) {
+          e.currentTarget.style.background = 'var(--color-bg-elevated)';
+          e.currentTarget.style.color = 'var(--color-text-primary)';
+        }
+      }}
+      onMouseLeave={(e) => {
+        if (!active) {
+          e.currentTarget.style.background = 'transparent';
+          e.currentTarget.style.color = 'var(--color-text-muted)';
+        }
+      }}
     >
       {children}
     </button>
   );
 }
 
-/* ── vertical divider ── */
-const Sep = () => <div className="w-px h-5 bg-white/10 mx-0.5 flex-shrink-0" />;
+const Sep = () => (
+  <div className="w-px h-5 mx-0.5 flex-shrink-0" style={{ background: 'var(--color-border)' }} />
+);
 
 /* ── Heading dropdown ── */
 function HeadingDropdown({ editor }: { editor: Editor }) {
@@ -52,17 +64,17 @@ function HeadingDropdown({ editor }: { editor: Editor }) {
   const current = [1, 2, 3, 4, 5, 6].find((l) =>
     editor.isActive('heading', { level: l })
   );
-
   const label = current ? `H${current}` : 'Para';
+  const isActive = !!current;
 
   const options = [
-    { label: 'Paragraph',   action: () => editor.chain().focus().setParagraph().run() },
-    { label: 'Heading 1',   action: () => editor.chain().focus().toggleHeading({ level: 1 }).run() },
-    { label: 'Heading 2',   action: () => editor.chain().focus().toggleHeading({ level: 2 }).run() },
-    { label: 'Heading 3',   action: () => editor.chain().focus().toggleHeading({ level: 3 }).run() },
-    { label: 'Heading 4',   action: () => editor.chain().focus().toggleHeading({ level: 4 }).run() },
-    { label: 'Heading 5',   action: () => editor.chain().focus().toggleHeading({ level: 5 }).run() },
-    { label: 'Heading 6',   action: () => editor.chain().focus().toggleHeading({ level: 6 }).run() },
+    { label: 'Paragraph', action: () => editor.chain().focus().setParagraph().run() },
+    { label: 'Heading 1', action: () => editor.chain().focus().toggleHeading({ level: 1 }).run() },
+    { label: 'Heading 2', action: () => editor.chain().focus().toggleHeading({ level: 2 }).run() },
+    { label: 'Heading 3', action: () => editor.chain().focus().toggleHeading({ level: 3 }).run() },
+    { label: 'Heading 4', action: () => editor.chain().focus().toggleHeading({ level: 4 }).run() },
+    { label: 'Heading 5', action: () => editor.chain().focus().toggleHeading({ level: 5 }).run() },
+    { label: 'Heading 6', action: () => editor.chain().focus().toggleHeading({ level: 6 }).run() },
   ];
 
   return (
@@ -70,18 +82,25 @@ function HeadingDropdown({ editor }: { editor: Editor }) {
       <button
         onClick={() => setOpen((o) => !o)}
         title="Heading"
-        className="flex items-center gap-1 h-8 px-2.5 rounded-md text-xs font-semibold text-white/50 hover:bg-white/8 hover:text-white/90 transition-all cursor-pointer select-none"
+        className="flex items-center gap-1 h-8 px-2.5 rounded-md text-xs font-semibold transition-all cursor-pointer select-none"
+        style={{ color: isActive ? 'var(--color-accent)' : 'var(--color-text-muted)' }}
       >
         <span>{label}</span>
         <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
       </button>
       {open && (
-        <div className="absolute top-full left-0 mt-1 z-50 bg-[#1c1c21] border border-white/10 rounded-lg shadow-2xl py-1 min-w-[130px]">
+        <div
+          className="absolute top-full left-0 mt-1 z-50 rounded-lg shadow-xl py-1 min-w-[130px]"
+          style={{ background: 'var(--color-bg-surface)', border: '1px solid var(--color-border)' }}
+        >
           {options.map((o) => (
             <button
               key={o.label}
               onClick={() => { o.action(); setOpen(false); }}
-              className="w-full text-left px-3 py-1.5 text-xs text-white/60 hover:bg-white/8 hover:text-white transition-colors cursor-pointer"
+              className="w-full text-left px-3 py-1.5 text-xs transition-colors cursor-pointer"
+              style={{ color: 'var(--color-text-secondary)' }}
+              onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--color-bg-elevated)'; e.currentTarget.style.color = 'var(--color-text-primary)'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--color-text-secondary)'; }}
             >
               {o.label}
             </button>
@@ -105,28 +124,14 @@ function ListDropdown({ editor }: { editor: Editor }) {
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
+  const bulletIcon = <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><circle cx="4" cy="6" r="1.5" fill="currentColor" stroke="none"/><circle cx="4" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="4" cy="18" r="1.5" fill="currentColor" stroke="none"/></svg>;
+  const orderedIcon = <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><line x1="10" y1="6" x2="21" y2="6"/><line x1="10" y1="12" x2="21" y2="12"/><line x1="10" y1="18" x2="21" y2="18"/><path d="M4 6h1v4"/><path d="M4 10h2"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg>;
+  const taskIcon = <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><rect x="3" y="5" width="6" height="6" rx="1"/><polyline points="4 8 6 10 9 6"/><line x1="13" y1="8" x2="21" y2="8"/><rect x="3" y="13" width="6" height="6" rx="1"/><line x1="13" y1="16" x2="21" y2="16"/></svg>;
+
   const options = [
-    {
-      label: 'Bullet List', icon: (
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><circle cx="4" cy="6" r="1.5" fill="currentColor" stroke="none"/><circle cx="4" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="4" cy="18" r="1.5" fill="currentColor" stroke="none"/></svg>
-      ),
-      action: () => editor.chain().focus().toggleBulletList().run(),
-      active: editor.isActive('bulletList'),
-    },
-    {
-      label: 'Numbered List', icon: (
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><line x1="10" y1="6" x2="21" y2="6"/><line x1="10" y1="12" x2="21" y2="12"/><line x1="10" y1="18" x2="21" y2="18"/><path d="M4 6h1v4"/><path d="M4 10h2"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg>
-      ),
-      action: () => editor.chain().focus().toggleOrderedList().run(),
-      active: editor.isActive('orderedList'),
-    },
-    {
-      label: 'Task List', icon: (
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><rect x="3" y="5" width="6" height="6" rx="1"/><polyline points="4 8 6 10 9 6"/><line x1="13" y1="8" x2="21" y2="8"/><rect x="3" y="13" width="6" height="6" rx="1"/><line x1="13" y1="16" x2="21" y2="16"/></svg>
-      ),
-      action: () => editor.chain().focus().toggleTaskList().run(),
-      active: editor.isActive('taskList'),
-    },
+    { label: 'Bullet List', icon: bulletIcon, action: () => editor.chain().focus().toggleBulletList().run(), active: editor.isActive('bulletList') },
+    { label: 'Numbered List', icon: orderedIcon, action: () => editor.chain().focus().toggleOrderedList().run(), active: editor.isActive('orderedList') },
+    { label: 'Task List', icon: taskIcon, action: () => editor.chain().focus().toggleTaskList().run(), active: editor.isActive('taskList') },
   ];
 
   const anyActive = options.find((o) => o.active);
@@ -136,22 +141,28 @@ function ListDropdown({ editor }: { editor: Editor }) {
       <button
         onClick={() => setOpen((o) => !o)}
         title="Lists"
-        className={`flex items-center gap-1 h-8 px-2 rounded-md transition-all duration-100 cursor-pointer select-none
-          ${anyActive ? 'bg-white/15 text-white ring-1 ring-white/20' : 'text-white/50 hover:bg-white/8 hover:text-white/90'}`}
+        className="flex items-center gap-1 h-8 px-2 rounded-md transition-all duration-100 cursor-pointer select-none"
+        style={{ color: anyActive ? 'var(--color-accent)' : 'var(--color-text-muted)' }}
       >
-        {anyActive ? anyActive.icon : (
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><circle cx="4" cy="6" r="1.5" fill="currentColor" stroke="none"/><circle cx="4" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="4" cy="18" r="1.5" fill="currentColor" stroke="none"/></svg>
-        )}
+        {anyActive ? anyActive.icon : bulletIcon}
         <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
       </button>
       {open && (
-        <div className="absolute top-full left-0 mt-1 z-50 bg-[#1c1c21] border border-white/10 rounded-lg shadow-2xl py-1 min-w-[150px]">
+        <div
+          className="absolute top-full left-0 mt-1 z-50 rounded-lg shadow-xl py-1 min-w-[150px]"
+          style={{ background: 'var(--color-bg-surface)', border: '1px solid var(--color-border)' }}
+        >
           {options.map((o) => (
             <button
               key={o.label}
               onClick={() => { o.action(); setOpen(false); }}
-              className={`w-full flex items-center gap-2 px-3 py-1.5 text-xs hover:bg-white/8 transition-colors cursor-pointer
-                ${o.active ? 'text-white bg-white/8' : 'text-white/60 hover:text-white'}`}
+              className="w-full flex items-center gap-2 px-3 py-1.5 text-xs transition-colors cursor-pointer"
+              style={{
+                color: o.active ? 'var(--color-accent)' : 'var(--color-text-secondary)',
+                background: o.active ? 'var(--color-bg-elevated)' : 'transparent',
+              }}
+              onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--color-bg-elevated)'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.background = o.active ? 'var(--color-bg-elevated)' : 'transparent'; }}
             >
               {o.icon}
               {o.label}
@@ -163,7 +174,7 @@ function ListDropdown({ editor }: { editor: Editor }) {
   );
 }
 
-/* ── Link modal ── */
+/* ── Link popover ── */
 function LinkButton({ editor }: { editor: Editor }) {
   const [open, setOpen] = useState(false);
   const [url, setUrl] = useState('');
@@ -187,40 +198,42 @@ function LinkButton({ editor }: { editor: Editor }) {
   return (
     <div ref={ref} className="relative">
       <Btn
-        onClick={() => {
-          setUrl(editor.getAttributes('link').href || '');
-          setOpen((o) => !o);
-        }}
+        onClick={() => { setUrl(editor.getAttributes('link').href || ''); setOpen((o) => !o); }}
         active={editor.isActive('link')}
         title="Link"
       >
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
       </Btn>
       {open && (
-        <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 z-50 bg-[#1c1c21] border border-white/10 rounded-xl shadow-2xl p-3 w-64">
-          <p className="text-[10px] uppercase tracking-wider text-white/30 mb-2 font-semibold">Insert Link</p>
+        <div
+          className="absolute top-full left-1/2 -translate-x-1/2 mt-2 z-50 rounded-xl shadow-xl p-3 w-64"
+          style={{ background: 'var(--color-bg-surface)', border: '1px solid var(--color-border)' }}
+        >
+          <p className="text-[10px] uppercase tracking-wider mb-2 font-semibold" style={{ color: 'var(--color-text-muted)' }}>Insert Link</p>
           <input
             autoFocus
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && apply()}
             placeholder="https://..."
-            className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-xs text-white/80 placeholder-white/20 outline-none focus:border-violet-500/50 focus:ring-1 focus:ring-violet-500/20 transition-all"
+            className="w-full rounded-lg px-3 py-1.5 text-xs outline-none transition-all"
+            style={{
+              background: 'var(--color-bg-elevated)',
+              border: '1px solid var(--color-border)',
+              color: 'var(--color-text-primary)',
+            }}
           />
           <div className="flex gap-2 mt-2">
             <button
               onClick={apply}
-              className="flex-1 bg-violet-600 hover:bg-violet-500 text-white text-xs font-medium py-1.5 rounded-lg transition-colors cursor-pointer"
-            >
-              Apply
-            </button>
+              className="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium py-1.5 rounded-lg transition-colors cursor-pointer"
+            >Apply</button>
             {editor.isActive('link') && (
               <button
                 onClick={() => { editor.chain().focus().unsetLink().run(); setOpen(false); }}
-                className="flex-1 bg-white/5 hover:bg-white/10 text-white/60 text-xs py-1.5 rounded-lg transition-colors cursor-pointer"
-              >
-                Remove
-              </button>
+                className="flex-1 text-xs py-1.5 rounded-lg transition-colors cursor-pointer"
+                style={{ background: 'var(--color-bg-elevated)', color: 'var(--color-text-secondary)' }}
+              >Remove</button>
             )}
           </div>
         </div>
@@ -234,9 +247,11 @@ export function EditorToolbar({ editor }: EditorToolbarProps) {
   if (!editor) return null;
 
   return (
-    <div className="sticky top-0 z-20 flex items-center justify-center flex-wrap gap-0.5 px-4 py-1.5 bg-[#111113] border-b border-white/[0.06]">
-
-      {/* ── History ── */}
+    <div
+      className="sticky top-0 z-20 flex items-center justify-center flex-wrap gap-0.5 px-4 py-1.5"
+      style={{ background: 'var(--color-bg-base)', borderBottom: '1px solid var(--color-border)' }}
+    >
+      {/* History */}
       <Btn onClick={() => editor.chain().focus().undo().run()} title="Undo" disabled={!editor.can().undo()}>
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
       </Btn>
@@ -246,7 +261,7 @@ export function EditorToolbar({ editor }: EditorToolbarProps) {
 
       <Sep />
 
-      {/* ── Structural ── */}
+      {/* Structural */}
       <HeadingDropdown editor={editor} />
       <ListDropdown editor={editor} />
       <Btn onClick={() => editor.chain().focus().toggleBlockquote().run()} active={editor.isActive('blockquote')} title="Blockquote">
@@ -255,7 +270,7 @@ export function EditorToolbar({ editor }: EditorToolbarProps) {
 
       <Sep />
 
-      {/* ── Inline formatting ── */}
+      {/* Inline formatting */}
       <Btn onClick={() => editor.chain().focus().toggleBold().run()} active={editor.isActive('bold')} title="Bold">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 4h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/><path d="M6 12h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/></svg>
       </Btn>
@@ -278,7 +293,7 @@ export function EditorToolbar({ editor }: EditorToolbarProps) {
 
       <Sep />
 
-      {/* ── Scripts ── */}
+      {/* Scripts */}
       <Btn onClick={() => editor.chain().focus().toggleSuperscript().run()} active={editor.isActive('superscript')} title="Superscript">
         <span className="text-[11px] font-bold leading-none">x<sup className="text-[7px]">2</sup></span>
       </Btn>
@@ -288,7 +303,7 @@ export function EditorToolbar({ editor }: EditorToolbarProps) {
 
       <Sep />
 
-      {/* ── Text Alignment ── */}
+      {/* Text Alignment */}
       <Btn onClick={() => editor.chain().focus().setTextAlign('left').run()} active={editor.isActive({ textAlign: 'left' })} title="Align Left">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round"><line x1="21" y1="6" x2="3" y2="6"/><line x1="15" y1="12" x2="3" y2="12"/><line x1="17" y1="18" x2="3" y2="18"/></svg>
       </Btn>
@@ -302,6 +317,10 @@ export function EditorToolbar({ editor }: EditorToolbarProps) {
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round"><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="12" x2="3" y2="12"/><line x1="21" y1="18" x2="3" y2="18"/></svg>
       </Btn>
 
+      {/* Theme toggle — pushed to far right */}
+      <div className="ml-auto">
+        <ThemeToggle />
+      </div>
     </div>
   );
 }

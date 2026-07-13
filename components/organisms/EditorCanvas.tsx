@@ -22,31 +22,32 @@ interface EditorCanvasProps {
 
 export function EditorCanvas({ initialContent, onContentChange }: EditorCanvasProps) {
   const editor = useEditor({
+    immediatelyRender: false,
     extensions: [
       StarterKit,
-      // 2. Register them in the editor
-      TaskList,
-      TaskItem.configure({
-        nested: true,
-      }),
       Placeholder.configure({
-        placeholder: 'Type here to start your document...',
-        emptyEditorClass: 'is-editor-empty before:text-stone-500',
+        placeholder: 'Start writing here…',
+        emptyEditorClass: 'is-editor-empty',
       }),
+      Underline,
+      Highlight.configure({ multicolor: true }),
+      Link.configure({ openOnClick: false }),
+      Superscript,
+      Subscript,
+      TextAlign.configure({ types: ['heading', 'paragraph'] }),
+      TaskList,
+      TaskItem.configure({ nested: true }),
     ],
     content: initialContent || '',
-    
     editorProps: {
       attributes: {
-        // 3. THE FIX: Added `prose-invert` so bullets/text adapt to the dark paper!
-        class: 'prose prose-invert prose-stone prose-lg max-w-none focus:outline-none min-h-[800px]',
+        class: 'focus:outline-none min-h-[800px]',
       },
     },
-    
     onUpdate: ({ editor }) => {
       if (onContentChange) {
-        const json = editor.getJSON();
-        const text = editor.getText();
+        const json  = editor.getJSON();
+        const text  = editor.getText();
         const words = text.trim() === '' ? 0 : text.trim().split(/\s+/).length;
         onContentChange(json, text.length, words);
       }
@@ -54,21 +55,28 @@ export function EditorCanvas({ initialContent, onContentChange }: EditorCanvasPr
   });
 
   return (
-    // 1. The outer container
     <div className="flex flex-col h-full w-full overflow-hidden">
-      
-      {/* 2. The pinned toolbar */}
+
+      {/* Pinned toolbar */}
       <EditorToolbar editor={editor} />
-      
-      {/* 3. THE FIX: We added 'flex' and 'justify-center' to this exact line */}
-      <div className="flex-1 overflow-y-auto w-full bg-[#0a0a0a] py-12 flex justify-center">
-        
-        {/* 4. The Google Doc Paper */}
-        <div className="w-full max-w-[816px] min-h-[1056px] bg-[#171717] shadow-2xl border border-stone-800 px-16 py-20 rounded-sm">
+
+      {/* Scrolling canvas area — like the gray behind a Google Doc */}
+      <div
+        className="flex-1 overflow-y-auto flex justify-center px-6 py-10"
+        style={{ background: 'var(--color-bg-canvas)' }}
+      >
+        {/* Paper card */}
+        <div
+          className="tiptap-editor w-full max-w-[800px] min-h-[1056px] rounded-sm px-16 py-16"
+          style={{
+            background: 'var(--color-bg-paper)',
+            boxShadow: '0 1px 3px rgba(0,0,0,0.08), 0 8px 30px rgba(0,0,0,0.06)',
+            border: '1px solid var(--color-border)',
+          }}
+        >
           <AIBubbleMenu editor={editor} />
           <EditorContent editor={editor} />
         </div>
-
       </div>
     </div>
   );

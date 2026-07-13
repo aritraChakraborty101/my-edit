@@ -7,18 +7,28 @@ interface StatusIndicatorProps {
 }
 
 const config = {
-  typing: { text: 'Editing',  dot: 'bg-amber-400',   glow: 'shadow-amber-400/50',  textColor: 'text-amber-400' },
-  saving: { text: 'Saving…',  dot: 'bg-blue-400',    glow: 'shadow-blue-400/50',   textColor: 'text-blue-400'  },
-  saved:  { text: 'Saved',    dot: 'bg-emerald-400', glow: 'shadow-emerald-400/50',textColor: 'text-emerald-400'},
+  typing: { text: 'Editing',  color: '#f59e0b' },
+  saving: { text: 'Saving…',  color: '#3b82f6' },
+  saved:  { text: 'Saved',    color: '#10b981' },
 };
 
 export function StatusIndicator({ status }: StatusIndicatorProps) {
-  const { text, dot, glow, textColor } = config[status];
+  const { text, color } = config[status];
 
   return (
-    <div className="flex items-center gap-2 text-xs transition-all duration-300">
-      <span className={`w-1.5 h-1.5 rounded-full ${dot} shadow-[0_0_6px_2px] ${glow} ${status === 'saving' ? 'animate-pulse' : ''} transition-all duration-300`} />
-      <span className={`font-medium ${textColor} transition-colors duration-300`}>{text}</span>
+    <div className="flex items-center gap-1.5 text-[11px]" style={{ transition: 'all 0.3s ease' }}>
+      <span
+        className="rounded-full"
+        style={{
+          width: 6, height: 6,
+          background: color,
+          boxShadow: `0 0 6px ${color}50`,
+          animation: status === 'saving' ? 'pulse 1s ease-in-out infinite' : 'none',
+          transition: 'background 0.3s ease, box-shadow 0.3s ease',
+        }}
+      />
+      <span className="font-medium" style={{ color, transition: 'color 0.3s ease' }}>{text}</span>
+      <style>{`@keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }`}</style>
     </div>
   );
 }

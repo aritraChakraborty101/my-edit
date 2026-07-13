@@ -40,52 +40,58 @@ export function AIBubbleMenu({ editor }: AIBubbleMenuProps) {
         return !selection.empty && text.length > 3;
       }}
     >
-      <div className="bg-[#1a1a22] border border-white/10 rounded-xl shadow-[0_8px_32px_rgba(0,0,0,0.5)] p-1 min-w-[220px] font-sans backdrop-blur-md">
-
-        {/* STATE 1: Loading */}
+      <div
+        className="rounded-xl shadow-xl p-1 min-w-[220px] font-sans"
+        style={{
+          background: 'var(--color-bg-surface)',
+          border: '1px solid var(--color-border)',
+          boxShadow: '0 8px 30px rgba(0,0,0,0.12)',
+        }}
+      >
         {isGenerating && (
-          <div className="flex items-center gap-2 px-3 py-2.5 text-xs text-white/40">
-            <span className="w-3.5 h-3.5 rounded-full border-2 border-violet-500/30 border-t-violet-500 animate-spin" />
+          <div className="flex items-center gap-2 px-3 py-2.5 text-xs" style={{ color: 'var(--color-text-muted)' }}>
+            <span className="w-3.5 h-3.5 rounded-full border-2 animate-spin" style={{ borderColor: 'var(--color-border-strong)', borderTopColor: 'var(--color-accent)' }} />
             Analyzing…
           </div>
         )}
 
-        {/* STATE 2: Suggestions */}
         {!isGenerating && suggestions && (
           <div className="flex flex-col gap-0.5">
-            <span className="text-[9px] font-semibold uppercase tracking-[0.08em] text-white/25 px-3 pt-2 pb-1">
+            <span className="text-[9px] font-semibold uppercase tracking-wider px-3 pt-2 pb-1" style={{ color: 'var(--color-text-muted)' }}>
               Select to replace
             </span>
             {suggestions.map((s, i) => (
               <button
                 key={i}
                 onClick={() => applySuggestion(s)}
-                className="text-left px-3 py-2 text-xs text-white/70 hover:bg-violet-500/15 hover:text-violet-300 rounded-lg transition-all duration-150 leading-relaxed cursor-pointer"
-              >
-                {s}
-              </button>
+                className="text-left px-3 py-2 text-xs rounded-lg transition-all duration-150 leading-relaxed cursor-pointer"
+                style={{ color: 'var(--color-text-secondary)' }}
+                onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--color-bg-elevated)'; e.currentTarget.style.color = 'var(--color-accent)'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--color-text-secondary)'; }}
+              >{s}</button>
             ))}
             <button
               onClick={() => setSuggestions(null)}
-              className="text-center px-3 py-1.5 mt-0.5 text-[11px] text-white/25 hover:text-white/50 rounded-lg transition-colors duration-150 cursor-pointer"
-            >
-              Cancel
-            </button>
+              className="text-center px-3 py-1.5 mt-0.5 text-[11px] rounded-lg transition-colors duration-150 cursor-pointer"
+              style={{ color: 'var(--color-text-muted)' }}
+            >Cancel</button>
           </div>
         )}
 
-        {/* STATE 3: Default actions */}
         {!isGenerating && !suggestions && (
           <div className="flex gap-0.5">
             {[
-              { key: 'elevate',  emoji: '✨', label: 'Elevate'  },
+              { key: 'elevate',  emoji: '✨', label: 'Elevate' },
               { key: 'simplify', emoji: '💡', label: 'Simplify' },
-              { key: 'fix',      emoji: '🔧', label: 'Fix'      },
+              { key: 'fix',      emoji: '🔧', label: 'Fix' },
             ].map(({ key, emoji, label }) => (
               <button
                 key={key}
                 onClick={() => handleAIRequest(key)}
-                className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white/60 hover:bg-violet-500/15 hover:text-violet-300 rounded-lg transition-all duration-150 cursor-pointer whitespace-nowrap"
+                className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg transition-all duration-150 cursor-pointer whitespace-nowrap"
+                style={{ color: 'var(--color-text-secondary)' }}
+                onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--color-bg-elevated)'; e.currentTarget.style.color = 'var(--color-accent)'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--color-text-secondary)'; }}
               >
                 <span>{emoji}</span>
                 <span>{label}</span>

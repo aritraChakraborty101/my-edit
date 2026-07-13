@@ -1,9 +1,10 @@
-import './globals.css'; // <-- This is the missing link!
+import './globals.css';
 import React from 'react';
+import { ThemeProvider } from '../components/ThemeProvider';
 
 export const metadata = {
-  title: 'My AI Editor',
-  description: 'A custom AI writing workspace',
+  title: 'MyEdit – AI Writing Workspace',
+  description: 'A polished rich text editor powered by Tiptap',
 };
 
 export default function RootLayout({
@@ -12,9 +13,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
-      <body className="antialiased bg-[#0d0d0f] text-white/90">
-        {children}
+    <html lang="en" suppressHydrationWarning>
+      <body className="antialiased">
+        <ThemeProvider>
+          {children}
+        </ThemeProvider>
       </body>
     </html>
   );
