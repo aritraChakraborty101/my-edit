@@ -2,6 +2,7 @@
 
 import React from 'react';
 import type { Content, JSONContent } from '@tiptap/core';
+import dynamic from 'next/dynamic';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
@@ -16,6 +17,11 @@ import TaskItem from '@tiptap/extension-task-item';
 import Image from '@tiptap/extension-image';
 import { AIBubbleMenu } from '../molecules/AIBubbleMenu';
 import { EditorToolbar } from '../molecules/EditorToolbar';
+
+const InlineSuggestionMenu = dynamic(
+  () => import('../molecules/InlineSuggestionMenu').then((mod) => mod.InlineSuggestionMenu),
+  { ssr: false }
+);
 
 interface EditorCanvasProps {
   initialContent?: Content;
@@ -84,6 +90,7 @@ export function EditorCanvas({ initialContent, onContentChange }: EditorCanvasPr
           }}
         >
           <AIBubbleMenu editor={editor} />
+          <InlineSuggestionMenu editor={editor} />
           <EditorContent editor={editor} />
         </div>
       </div>

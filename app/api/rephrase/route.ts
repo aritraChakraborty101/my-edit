@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { callGroqWithFallback, GroqApiError } from '@/lib/ai/groq';
+import type { GroqMessage } from '@/lib/ai/groq';
 
 type Intent = 'elevate' | 'restructure' | 'shorten_expand';
 
@@ -8,29 +10,6 @@ interface RephraseRequestBody {
   documentContext?: string;
 }
 
-interface GroqMessage {
-  role: 'system' | 'user';
-  content: string;
-}
-
-interface GroqResponse {
-  choices?: Array<{
-    message?: {
-      content?: string;
-    };
-  }>;
-}
-
-class GroqApiError extends Error {
-  status: number;
-
-  constructor(status: number, message: string) {
-    super(message);
-    this.status = status;
-  }
-}
-
-const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const PRIMARY_MODEL = process.env.GROQ_PRIMARY_MODEL ?? 'openai/gpt-oss-120b';
 const FALLBACK_MODEL = process.env.GROQ_FALLBACK_MODEL ?? 'qwen/qwen3.6-27b';
 
@@ -100,54 +79,6 @@ function parseSuggestions(modelOutput: string) {
   return suggestions.slice(0, 3);
 }
 
-async function callGroqModel(
-  apiKey: string,
-  model: string,
-  messages: GroqMessage[]
-) {
-  const response = await fetch(GROQ_API_URL, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      model,
-      messages,
-      temperature: 0.7,
-      max_tokens: 500,
-    }),
-    cache: 'no-store',
-  });
-
-  const raw = await response.text();
-  if (!response.ok) {
-    throw new GroqApiError(response.status, raw);
-  }
-
-  const data = JSON.parse(raw) as GroqResponse;
-  const content = data.choices?.[0]?.message?.content?.trim();
-
-  if (!content) {
-    throw new Error('Model returned empty content.');
-  }
-
-  return parseSuggestions(content);
-}
-
-function shouldFallback(error: unknown) {
-  if (!(error instanceof GroqApiError)) return false;
-  if (error.status === 429) return true;
-
-  const lower = error.message.toLowerCase();
-  return (
-    lower.includes('rate limit') ||
-    lower.includes('token per minute') ||
-    lower.includes('tokens per minute') ||
-    lower.includes('capacity')
-  );
-}
-
 export async function POST(request: NextRequest) {
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) {
@@ -191,28 +122,19 @@ export async function POST(request: NextRequest) {
   });
 
   try {
-    const suggestions = await callGroqModel(apiKey, PRIMARY_MODEL, messages);
+    const outcome = await callGroqWithFallback(
+      apiKey,
+      messages,
+      parseSuggestions,
+      { primary: PRIMARY_MODEL, fallback: FALLBACK_MODEL }
+    );
     return NextResponse.json(
-      { suggestions, modelUsed: PRIMARY_MODEL, fallbackUsed: false },
+      { suggestions: outcome.result, modelUsed: outcome.modelUsed, fallbackUsed: outcome.fallbackUsed },
       { status: 200 }
     );
-  } catch (primaryError) {
-    if (!shouldFallback(primaryError)) {
-      const status = primaryError instanceof GroqApiError ? primaryError.status : 500;
-      const message = primaryError instanceof Error ? primaryError.message : 'Unknown error.';
-      return NextResponse.json({ error: message }, { status });
-    }
-
-    try {
-      const suggestions = await callGroqModel(apiKey, FALLBACK_MODEL, messages);
-      return NextResponse.json(
-        { suggestions, modelUsed: FALLBACK_MODEL, fallbackUsed: true },
-        { status: 200 }
-      );
-    } catch (fallbackError) {
-      const status = fallbackError instanceof GroqApiError ? fallbackError.status : 500;
-      const message = fallbackError instanceof Error ? fallbackError.message : 'Unknown error.';
-      return NextResponse.json({ error: message }, { status });
-    }
+  } catch (error) {
+    const status = error instanceof GroqApiError ? error.status : 500;
+    const message = error instanceof Error ? error.message : 'Unknown error.';
+    return NextResponse.json({ error: message }, { status });
   }
 }
