@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { JSONContent } from '@tiptap/core';
 import { MainEditorLayout } from '../components/templates/MainEditorLayout';
 import { MetricBadge } from '../components/atoms/MetricBadge';
 import { StatusIndicator } from '../components/atoms/StatusIndicator';
@@ -13,18 +14,45 @@ const mockFiles = [
   { name: 'Draft v2.md'      },
 ];
 
+const starterTemplate = `
+  <h1>Getting started</h1>
+  <p>Welcome to your <strong>MyEdit</strong> writing canvas. This editor ships with rich formatting, keyboard-friendly controls, and inline AI rewrite tools.</p>
+  <p>Select any sentence and use <strong>Elevate</strong>, <strong>Simplify</strong>, or <strong>Fix</strong> from the AI bubble.</p>
+  <h2>Features</h2>
+  <blockquote>
+    <p>A fast rich text editor with headings, lists, task checkboxes, links, code, text alignment, highlights, and block-level tools.</p>
+  </blockquote>
+  <ul>
+    <li>Use markdown-like structure with a polished toolbar.</li>
+    <li>Insert links and images directly in your draft.</li>
+    <li>Refine selected text with inline AI suggestions.</li>
+  </ul>
+  <p><img src="https://placehold.co/1200x620/111827/e5e7eb?text=MyEdit+Canvas+Preview" alt="Editor placeholder image" /></p>
+`;
+
 export default function Home() {
   const [wordCount, setWordCount]   = useState(0);
   const [charCount, setCharCount]   = useState(0);
   const [syncStatus, setSyncStatus] = useState<'typing' | 'saving' | 'saved'>('saved');
   const [activeFile, setActiveFile] = useState('Introduction.md');
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const doneTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const handleContentChange = (_json: any, textLength: number, words: number) => {
+  useEffect(() => {
+    return () => {
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      if (doneTimerRef.current) clearTimeout(doneTimerRef.current);
+    };
+  }, []);
+
+  const handleContentChange = (_json: JSONContent, textLength: number, words: number) => {
     setCharCount(textLength);
     setWordCount(words);
     setSyncStatus('typing');
-    setTimeout(() => setSyncStatus('saving'), 1000);
-    setTimeout(() => setSyncStatus('saved'), 2200);
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    if (doneTimerRef.current) clearTimeout(doneTimerRef.current);
+    saveTimerRef.current = setTimeout(() => setSyncStatus('saving'), 700);
+    doneTimerRef.current = setTimeout(() => setSyncStatus('saved'), 1400);
   };
 
   const Sidebar = (
@@ -66,7 +94,7 @@ export default function Home() {
 
   const ActiveEditor = (
     <div className="w-full h-full py-12">
-      <EditorCanvas onContentChange={handleContentChange} />
+      <EditorCanvas initialContent={starterTemplate} onContentChange={handleContentChange} />
     </div>
   );
 

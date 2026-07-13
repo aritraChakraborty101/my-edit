@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import type { Content, JSONContent } from '@tiptap/core';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
@@ -12,12 +13,13 @@ import Subscript from '@tiptap/extension-subscript';
 import TextAlign from '@tiptap/extension-text-align';
 import TaskList from '@tiptap/extension-task-list';
 import TaskItem from '@tiptap/extension-task-item';
+import Image from '@tiptap/extension-image';
 import { AIBubbleMenu } from '../molecules/AIBubbleMenu';
 import { EditorToolbar } from '../molecules/EditorToolbar';
 
 interface EditorCanvasProps {
-  initialContent?: any;
-  onContentChange?: (json: any, textLength: number, wordCount: number) => void;
+  initialContent?: Content;
+  onContentChange?: (json: JSONContent, textLength: number, wordCount: number) => void;
 }
 
 export function EditorCanvas({ initialContent, onContentChange }: EditorCanvasProps) {
@@ -37,6 +39,13 @@ export function EditorCanvas({ initialContent, onContentChange }: EditorCanvasPr
       TextAlign.configure({ types: ['heading', 'paragraph'] }),
       TaskList,
       TaskItem.configure({ nested: true }),
+      Image.configure({
+        inline: false,
+        allowBase64: false,
+        HTMLAttributes: {
+          class: 'editor-image',
+        },
+      }),
     ],
     content: initialContent || '',
     editorProps: {
