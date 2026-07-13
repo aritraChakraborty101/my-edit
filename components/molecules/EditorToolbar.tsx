@@ -246,7 +246,9 @@ function LinkButton({ editor }: { editor: Editor }) {
 function ImageButton({ editor }: { editor: Editor }) {
   const [open, setOpen] = useState(false);
   const [url, setUrl] = useState('');
+  const [error, setError] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -265,6 +267,46 @@ function ImageButton({ editor }: { editor: Editor }) {
     editor.chain().focus().setImage({ src, alt: 'Inserted image' }).run();
     setOpen(false);
     setUrl('');
+    setError(null);
+  };
+
+  const openFilePicker = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setError('Please select an image file.');
+      event.target.value = '';
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setError('Image must be 5MB or smaller.');
+      event.target.value = '';
+      return;
+    }
+
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+      reader.onerror = () => reject(new Error('Failed to read image.'));
+      reader.readAsDataURL(file);
+    });
+
+    if (!dataUrl) {
+      setError('Failed to read image.');
+      event.target.value = '';
+      return;
+    }
+
+    editor.chain().focus().setImage({ src: dataUrl, alt: file.name || 'Uploaded image' }).run();
+    setError(null);
+    setOpen(false);
+    event.target.value = '';
   };
 
   return (
@@ -280,11 +322,28 @@ function ImageButton({ editor }: { editor: Editor }) {
           className="absolute top-full left-1/2 -translate-x-1/2 mt-2 z-50 rounded-xl shadow-xl p-3 w-64"
           style={{ background: 'var(--color-bg-surface)', border: '1px solid var(--color-border)' }}
         >
-          <p className="text-[10px] uppercase tracking-wider mb-2 font-semibold" style={{ color: 'var(--color-text-muted)' }}>Insert Image URL</p>
+          <p className="text-[10px] uppercase tracking-wider mb-2 font-semibold" style={{ color: 'var(--color-text-muted)' }}>Insert Image</p>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={handleFileChange}
+          />
+
+          <button
+            onClick={openFilePicker}
+            className="w-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium py-1.5 rounded-lg transition-colors cursor-pointer"
+          >
+            Upload from computer
+          </button>
+
+          <p className="text-[10px] mt-2 mb-1 uppercase tracking-wider font-semibold" style={{ color: 'var(--color-text-muted)' }}>Or use URL</p>
           <input
             autoFocus
             value={url}
-            onChange={(e) => setUrl(e.target.value)}
+            onChange={(e) => { setUrl(e.target.value); setError(null); }}
             onKeyDown={(e) => e.key === 'Enter' && apply()}
             placeholder="https://..."
             className="w-full rounded-lg px-3 py-1.5 text-xs outline-none transition-all"
@@ -300,6 +359,11 @@ function ImageButton({ editor }: { editor: Editor }) {
               className="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium py-1.5 rounded-lg transition-colors cursor-pointer"
             >Insert</button>
           </div>
+          {error && (
+            <p className="mt-2 text-[11px]" style={{ color: '#ef4444' }}>
+              {error}
+            </p>
+          )}
         </div>
       )}
     </div>

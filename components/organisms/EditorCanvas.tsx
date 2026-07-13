@@ -47,7 +47,7 @@ export function EditorCanvas({ initialContent, onContentChange }: EditorCanvasPr
       TaskItem.configure({ nested: true }),
       Image.configure({
         inline: false,
-        allowBase64: false,
+        allowBase64: true,
         HTMLAttributes: {
           class: 'editor-image',
         },
