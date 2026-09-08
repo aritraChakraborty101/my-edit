@@ -1,40 +1,16 @@
 {
-  "name": "my-edit",
-  "version": "0.1.0",
+  "name": "myedit-monorepo",
+  "version": "0.0.0",
   "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint"
-  },
-  "dependencies": {
-    "@tailwindcss/typography": "^0.5.20",
-    "@tiptap/extension-highlight": "^3.27.3",
-    "@tiptap/extension-image": "^3.27.3",
-    "@tiptap/extension-link": "^3.27.3",
-    "@tiptap/extension-placeholder": "^3.27.3",
-    "@tiptap/extension-subscript": "^3.27.3",
-    "@tiptap/extension-superscript": "^3.27.3",
-    "@tiptap/extension-task-item": "^3.27.3",
-    "@tiptap/extension-task-list": "^3.27.3",
-    "@tiptap/extension-text-align": "^3.27.3",
-    "@tiptap/extension-underline": "^3.27.3",
-    "@tiptap/pm": "^3.27.3",
-    "@tiptap/react": "^3.27.3",
-    "@tiptap/starter-kit": "^3.27.3",
-    "next": "16.2.10",
-    "react": "19.2.4",
-    "react-dom": "19.2.4"
-  },
-  "devDependencies": {
-    "@tailwindcss/postcss": "^4",
-    "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "eslint": "^9",
-    "eslint-config-next": "16.2.10",
-    "tailwindcss": "^4",
-    "typescript": "^5"
+    "dev:web": "npm run dev --workspace @myedit/web",
+    "dev:ext": "npm run dev --workspace @myedit/extension",
+    "build:web": "npm run build --workspace @myedit/web",
+    "build:ext": "npm run build --workspace @myedit/extension",
+    "lint": "npm run lint --workspaces --if-present"
   }
 }

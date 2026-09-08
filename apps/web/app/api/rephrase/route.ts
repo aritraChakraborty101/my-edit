@@ -1,8 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { callGroqWithFallback, GroqApiError } from '@/lib/ai/groq';
 import type { GroqMessage } from '@/lib/ai/groq';
+import { corsHeaders, preflightResponse } from '@/lib/http/cors';
+import {
+  checkRateLimit,
+  isDailyBudgetExhausted,
+  recordTokenUsage,
+} from '@/lib/rate-limit';
+
+export const maxDuration = 20;
 
 type Intent = 'elevate' | 'restructure' | 'shorten_expand';
+
+function clientIp(request: NextRequest): string {
+  const forwarded = request.headers.get('x-forwarded-for');
+  return forwarded ? forwarded.split(',')[0]!.trim() : '0.0.0.0';
+}
+
+export async function OPTIONS(request: NextRequest) {
+  return preflightResponse(request.headers.get('origin'));
+}
 
 interface RephraseRequestBody {
   selectedText: string;
@@ -11,7 +28,7 @@ interface RephraseRequestBody {
 }
 
 const PRIMARY_MODEL = process.env.GROQ_PRIMARY_MODEL ?? 'openai/gpt-oss-120b';
-const FALLBACK_MODEL = process.env.GROQ_FALLBACK_MODEL ?? 'qwen/qwen3.6-27b';
+const FALLBACK_MODEL = process.env.GROQ_FALLBACK_MODEL ?? 'openai/gpt-oss-20b';
 
 function isIntent(value: unknown): value is Intent {
   return value === 'elevate' || value === 'restructure' || value === 'shorten_expand';
@@ -80,45 +97,61 @@ function parseSuggestions(modelOutput: string) {
 }
 
 export async function POST(request: NextRequest) {
+  const cors = corsHeaders(request.headers.get('origin'));
+  const json = (data: unknown, status: number, extra?: Record<string, string>) =>
+    NextResponse.json(data, { status, headers: { ...cors, ...extra } });
+
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) {
-    return NextResponse.json(
+    return json(
       { error: 'GROQ_API_KEY is not configured in environment variables.' },
-      { status: 500 }
+      500
     );
+  }
+
+  const deviceId = (request.headers.get('x-device-id') ?? '').slice(0, 100);
+  const limit = await checkRateLimit(deviceId, clientIp(request));
+  if (!limit.ok) {
+    return json({ error: 'Rate limit exceeded. Slow down for a moment.' }, 429, {
+      'Retry-After': String(limit.retryAfterSeconds),
+    });
+  }
+  if (await isDailyBudgetExhausted()) {
+    return json({ error: 'Daily capacity reached. Please try again tomorrow.' }, 429, {
+      'Retry-After': '3600',
+    });
   }
 
   let body: unknown;
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json(
-      { error: 'Invalid JSON body.' },
-      { status: 400 }
-    );
+    return json({ error: 'Invalid JSON body.' }, 400);
   }
 
   const payload = body as Partial<RephraseRequestBody>;
-  const selectedText = payload.selectedText?.trim();
+  const selectedText = payload.selectedText?.trim().slice(0, 4000);
 
   if (!selectedText || selectedText.length < 4) {
-    return NextResponse.json(
-      { error: 'selectedText must be at least 4 characters.' },
-      { status: 400 }
-    );
+    return json({ error: 'selectedText must be at least 4 characters.' }, 400);
   }
 
   if (!isIntent(payload.intent)) {
-    return NextResponse.json(
+    return json(
       { error: 'intent must be one of: elevate, restructure, shorten_expand.' },
-      { status: 400 }
+      400
     );
   }
+
+  const documentContext =
+    typeof payload.documentContext === 'string'
+      ? payload.documentContext.trim().slice(-4000)
+      : undefined;
 
   const messages = buildMessages({
     selectedText,
     intent: payload.intent,
-    documentContext: payload.documentContext,
+    documentContext,
   });
 
   try {
@@ -126,15 +159,24 @@ export async function POST(request: NextRequest) {
       apiKey,
       messages,
       parseSuggestions,
-      { primary: PRIMARY_MODEL, fallback: FALLBACK_MODEL }
+      { primary: PRIMARY_MODEL, fallback: FALLBACK_MODEL },
+      { signal: AbortSignal.timeout(15000), reasoningEffort: 'low', maxTokens: 700 }
     );
-    return NextResponse.json(
-      { suggestions: outcome.result, modelUsed: outcome.modelUsed, fallbackUsed: outcome.fallbackUsed },
-      { status: 200 }
+    recordTokenUsage(
+      Math.ceil(outcome.result.join(' ').length / 4)
+    ).catch(() => {});
+    return json(
+      {
+        suggestions: outcome.result,
+        modelUsed: outcome.modelUsed,
+        fallbackUsed: outcome.fallbackUsed,
+      },
+      200,
+      { 'X-RateLimit-Remaining': String(limit.remaining) }
     );
   } catch (error) {
     const status = error instanceof GroqApiError ? error.status : 500;
     const message = error instanceof Error ? error.message : 'Unknown error.';
-    return NextResponse.json({ error: message }, { status });
+    return json({ error: message }, status);
   }
 }

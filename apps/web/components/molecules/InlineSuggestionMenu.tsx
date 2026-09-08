@@ -67,18 +67,42 @@ export function InlineSuggestionMenu({ editor }: InlineSuggestionMenuProps) {
           documentContext: normalizeText(editor.getText()).slice(-3500),
         }),
       });
-      const data = (await response.json()) as InlineSuggestResponse;
 
       if (requestId !== requestIdRef.current) return;
 
       if (!response.ok) {
+        const data = (await response.json().catch(() => ({}))) as InlineSuggestResponse;
         throw new Error(data.error || 'Failed to generate inline suggestion.');
       }
-      if (!data.suggestion) {
+      if (!response.body) {
         throw new Error('Inline suggestion response is empty.');
       }
 
-      setSuggestion(data.suggestion.trim());
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let accumulated = '';
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        if (requestId !== requestIdRef.current) {
+          await reader.cancel();
+          return;
+        }
+        accumulated += decoder.decode(value, { stream: true });
+        const cleaned = normalizeText(accumulated);
+        if (cleaned) {
+          setIsLoading(false);
+          setSuggestion(cleaned);
+        }
+      }
+
+      const finalSuggestion = normalizeText(accumulated);
+      if (requestId !== requestIdRef.current) return;
+      if (!finalSuggestion) {
+        throw new Error('Inline suggestion response is empty.');
+      }
+      setSuggestion(finalSuggestion);
     } catch (error) {
       if (requestId !== requestIdRef.current) return;
       setSuggestion(null);
